@@ -1,0 +1,52 @@
+Welcome to the Dimensionality-Reduction wiki!
+
+This repository includes matlab functions which implement t-SNE in a few different ways. For all comparisons below I use the 3D "swiss roll" dataset and reduce it into 2D. As t-SNE is an iterative process, I also use the exact same initial condition: points are drawn from a bivariate normal distribution in 2D.
+### Swiss roll dataset
+![im](https://github.com/M-Lin-DM/Dimensionality-Reduction/blob/master/tSNE_figures/swroll.png)
+
+
+# tSNE_simple.m
+
+This modified t-SNE skips the computation of neighborhood sizes σ, and instead uses the same neighborhood size for each point. This is equivalent to computing a similarity matrix using a radial basis function/kernel and a euclidean distance metric.
+
+![im](https://github.com/M-Lin-DM/Dimensionality-Reduction/blob/master/tSNE_figures/universal_sigma_tsne_simple.png)
+
+# tSNE_perplexity.m
+
+This implementation is very close to the original paper [1]. A unique neighborhood size is optimized for each point. The function takes the perplexity `perp` as an argument.
+
+![im](https://github.com/M-Lin-DM/Dimensionality-Reduction/blob/master/tSNE_figures/perp1.png)
+![im](https://github.com/M-Lin-DM/Dimensionality-Reduction/blob/master/tSNE_figures/perp2.png)
+![im](https://github.com/M-Lin-DM/Dimensionality-Reduction/blob/master/tSNE_figures/perp3.png)
+![im](https://github.com/M-Lin-DM/Dimensionality-Reduction/blob/master/tSNE_figures/perp4.png)
+
+# tSNE_Prefab_similarityMatrix.m
+
+This function allows you to perform a t-SNE like dimensionality reduction, but skipping the computation of similarities in the original high-dimensional space. Instead you can provide a prefabricated similarity matrix `P` and the algorithm will pick up from that point as normal.
+
+Here I computed a similarity matrix from the raw swiss roll data and then fed that to tSNE_Prefab_similarityMatrix.m
+```
+dat=load('swissroll'); dat=dat.dat; 
+P=squareform(pdist(dat,'euclidean'));
+G=@(d,sig) exp(-d.^2/(2*sig^2));
+W=G(P,1.5);
+emb=tSNE_Prefab_similarityMatrix(W,2,100);
+```
+![im](https://github.com/M-Lin-DM/Dimensionality-Reduction/blob/master/tSNE_figures/prefabW.png)
+
+# Effect of data manifold shape
+Below I vary the height of the swiss roll given to t-SNE (length of data along z axis), and fix the perplexity at 1.7. There is a transition as embedding captures more of the variation along the z-axis. At the same time, the embedding begins to not physically separate points at different lengths along the roll, creating false overlap.
+
+![im](https://github.com/M-Lin-DM/Dimensionality-Reduction/blob/master/tSNE_figures/h4.png)
+![im](https://github.com/M-Lin-DM/Dimensionality-Reduction/blob/master/tSNE_figures/h8.png)
+![im](https://github.com/M-Lin-DM/Dimensionality-Reduction/blob/master/tSNE_figures/h12.png)
+![im](https://github.com/M-Lin-DM/Dimensionality-Reduction/blob/master/tSNE_figures/h16.png)
+
+
+# Note 
+For all scripts I use a modified similarity function (as opposed to the student's t distribution) for computing the similarity of two points in the lower dimensional embedding. This function can be tuned more intuitively using the `bulge` and `fan` parameters. If `d` is the distance between two points, their similarity is computed as
+```
+(1+d.^bulge).^-fan
+```
+# References
+1. Maaten, Laurens van der, and Geoffrey Hinton. "Visualizing data using t-SNE." Journal of machine learning research 9.Nov (2008): 2579-2605.
